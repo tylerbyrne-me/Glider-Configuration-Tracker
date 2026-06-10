@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glider Config Change Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <h1>Glider Config Tracker</h1>
+      <label class="mission-select-label" for="mission-select">Mission</label>
+      <select id="mission-select" aria-label="Select mission"></select>
+    </div>
+    <div id="mission-summary" class="mission-summary" hidden>
+      <span id="summary-events"></span>
+      <span id="summary-files"></span>
+      <span id="summary-changes"></span>
+      <span id="summary-generated" class="summary-generated"></span>
+    </div>
+  </header>
+
+  <div id="load-error" class="load-error" hidden></div>
+
+  <main class="app-main" hidden>
+    <aside class="timeline-panel" aria-label="Change timeline">
+      <div class="panel-heading">
+        <h2>Timeline</h2>
+        <span id="event-count" class="badge"></span>
+      </div>
+      <ol id="timeline" class="timeline"></ol>
+    </aside>
+
+    <section class="diff-panel" aria-label="Diff viewer">
+      <div class="diff-header">
+        <div class="diff-header-top">
+          <h2 id="event-title">Select an event</h2>
+          <div class="event-nav">
+            <button id="prev-event" type="button" title="Previous event (↑)">← Prev</button>
+            <span id="event-position"></span>
+            <button id="next-event" type="button" title="Next event (↓)">Next →</button>
+          </div>
+        </div>
+        <div id="file-tabs" class="file-tabs" role="tablist" hidden></div>
+      </div>
+      <div id="diff-stats" class="diff-stats" hidden></div>
+      <pre id="diff-view" class="diff-view" aria-live="polite"><code></code></pre>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    Serve from project root: <code>python -m http.server</code> then open
+    <code>/viewer/</code>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
