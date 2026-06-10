@@ -1,12 +1,13 @@
-"""Block 3 — group file changes at the same upload timestamp into events."""
+"""Group file changes at the same upload timestamp into events."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
-from differ import DiffLine, compute_diff, diff_stats
-from parser import VersionEntry, discover_mission_files
+from glider_tracker.differ import DiffLine, compute_diff, diff_stats
+from glider_tracker.parser import VersionEntry, discover_mission_files
+from glider_tracker.timefmt import format_utc_datetime
 
 DEFAULT_TOLERANCE_SECONDS = 5
 
@@ -16,10 +17,6 @@ def _file_type(base_filename: str) -> str:
     if "." in base_filename:
         return base_filename.rsplit(".", 1)[-1].lower()
     return "unknown"
-
-
-def _format_timestamp(dt: datetime) -> str:
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def collect_file_changes(
@@ -75,7 +72,7 @@ def group_changes_into_events(
         total_rem = sum(f["stats"]["rem"] for f in current_files)
         events.append(
             {
-                "timestamp": _format_timestamp(event_timestamp),
+                "timestamp": format_utc_datetime(event_timestamp),
                 "files": current_files,
                 "stats": {"add": total_add, "rem": total_rem},
             }
@@ -107,7 +104,7 @@ def build_events_for_mission(
     mission_dir: Path,
     tolerance_seconds: int = DEFAULT_TOLERANCE_SECONDS,
 ) -> list[dict]:
-    """Run Blocks 1–3 for a single mission directory."""
+    """Discover files, compute diffs, and group changes into events."""
     version_lists = discover_mission_files(mission_dir)
     changes = collect_file_changes(version_lists)
     return group_changes_into_events(changes, tolerance_seconds=tolerance_seconds)

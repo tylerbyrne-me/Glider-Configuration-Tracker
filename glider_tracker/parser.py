@@ -1,4 +1,4 @@
-"""Block 1 — discover baseline and revision files in a mission archive folder."""
+"""Discover baseline and revision files in mission archive folders."""
 
 from __future__ import annotations
 
@@ -18,8 +18,13 @@ VersionEntry = tuple[datetime | None, Path]
 
 
 def parse_revision_timestamp(timestamp_str: str) -> datetime:
-    """Parse yyyymmddThhmmss revision prefix as UTC datetime."""
-    return datetime.strptime(timestamp_str, "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)
+    """
+    Parse yyyymmddThhmmss revision prefix as UTC.
+
+    The filename digits are treated as a UTC wall-clock time with no conversion.
+    """
+    naive_utc = datetime.strptime(timestamp_str, "%Y%m%dT%H%M%S")
+    return naive_utc.replace(tzinfo=timezone.utc)
 
 
 def is_revision_filename(filename: str) -> bool:
@@ -37,6 +42,20 @@ def parse_revision_filename(filename: str) -> tuple[datetime, str] | None:
     except ValueError:
         logger.warning("Malformed timestamp in revision filename: %s", filename)
         return None
+
+
+def is_mission_dir(entry: Path) -> bool:
+    """Return True if entry looks like a mission archive directory."""
+    if not entry.is_dir() or entry.name.startswith("."):
+        return False
+    return (entry / ORIGINAL_FILES_DIR).is_dir() or (entry / MODIFIED_FILES_DIR).is_dir()
+
+
+def discover_mission_ids(archive_dir: Path) -> list[str]:
+    """List mission IDs under an archive root directory."""
+    if not archive_dir.is_dir():
+        raise FileNotFoundError(f"Archive directory not found: {archive_dir}")
+    return sorted(entry.name for entry in archive_dir.iterdir() if is_mission_dir(entry))
 
 
 def _mission_subdirs(mission_dir: Path) -> tuple[Path, Path]:

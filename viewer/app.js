@@ -2,6 +2,7 @@ const OUTPUT_BASE = "/output";
 
 const state = {
   missions: [],
+  missionEntries: [],
   mission: null,
   selectedEventIndex: 0,
   selectedFileIndex: 0,
@@ -46,20 +47,20 @@ async function fetchJson(url) {
   return response.json();
 }
 
+/**
+ * Format an ISO-8601 UTC timestamp for display without local timezone conversion.
+ * Parses the stored UTC wall-clock components directly (never uses toLocaleString).
+ */
 function formatTimestamp(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
+  if (!iso) {
+    return "";
   }
-  return date.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    timeZoneName: "short",
-  });
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z?$/);
+  if (match) {
+    const [, year, month, day, hour, minute, second] = match;
+    return `${year}-${month}-${day} ${hour}:${minute}:${second} UTC`;
+  }
+  return iso;
 }
 
 function escapeHtml(text) {
@@ -240,8 +241,16 @@ function selectFile(index) {
   renderDiffPanel();
 }
 
+function viewerUrlForMission(missionId) {
+  const entry = state.missionEntries.find((item) => item.id === missionId);
+  if (entry?.products?.viewer) {
+    return `${OUTPUT_BASE}/${entry.products.viewer}`;
+  }
+  return `${OUTPUT_BASE}/${missionId}/mission.json`;
+}
+
 async function loadMission(missionId) {
-  state.mission = await fetchJson(`${OUTPUT_BASE}/${missionId}.json`);
+  state.mission = await fetchJson(viewerUrlForMission(missionId));
   state.selectedEventIndex = 0;
   state.selectedFileIndex = 0;
   render();
@@ -257,10 +266,22 @@ function populateMissionSelect() {
   });
 }
 
+function missionEntriesFromManifest(manifest) {
+  const missions = manifest.missions || [];
+  if (missions.length === 0) {
+    return [];
+  }
+  if (typeof missions[0] === "string") {
+    return missions.map((id) => ({ id, products: { viewer: `${id}/mission.json` } }));
+  }
+  return missions;
+}
+
 async function init() {
   try {
     const manifest = await fetchJson(`${OUTPUT_BASE}/missions.json`);
-    state.missions = manifest.missions || [];
+    state.missionEntries = missionEntriesFromManifest(manifest);
+    state.missions = state.missionEntries.map((entry) => entry.id).filter(Boolean);
 
     if (state.missions.length === 0) {
       showError(

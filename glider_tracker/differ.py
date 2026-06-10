@@ -1,4 +1,4 @@
-"""Block 2 — structured line-by-line diff between two file versions."""
+"""Structured line-by-line diff between two file versions."""
 
 from __future__ import annotations
 
